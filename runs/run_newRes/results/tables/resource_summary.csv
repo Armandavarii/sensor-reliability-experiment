@@ -1,0 +1,8 @@
+component,cpu_mean_pct,cpu_peak_pct,mem_mean_mib,mem_peak_mib
+Gateway (Node.js),2.5,6.1,97.5,108.0
+Controller (Node.js),0.3,0.6,63.5,64.3
+Endorsing peer (Org1),7.6,9.6,79.9,85.0
+"Chaincode container (Org1, endorsement)",2.9,4.1,9.6,10.3
+Orderer,1.1,1.9,32.4,41.5
+Committing peer (Org2),3.9,5.6,79.5,84.5
+"Chaincode container (Org2, idle)",0.0,0.3,6.0,6.7

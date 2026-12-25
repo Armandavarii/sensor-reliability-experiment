@@ -1,0 +1,55 @@
+{
+  "dataset": "data/Dataset.xlsx",
+  "exclude_sensors": [
+    "RTD35"
+  ],
+  "run": {
+    "start_row": 0,
+    "rows": 1000
+  },
+  "period_seconds": 0.5,
+  "first_period": 1,
+  "alpha": 0.9,
+  "h": 0.5,
+  "default_sigma": 1,
+  "sigma": {
+    "RTD29": 3.5,
+    "RTD30": 2,
+    "RTD31": 3,
+    "RTD32": 3.5,
+    "RTD33": 4,
+    "RTD34": 1,
+    "RTD36": 3.5,
+    "RTD37": 1,
+    "RTD38": 3,
+    "RTD40": 2,
+    "RTD41": 2,
+    "RTD42": 2
+  },
+  "seed": 42,
+  "scenarios": {
+    "normal": {
+      "type": "normal"
+    },
+    "outlier": {
+      "type": "outlier",
+      "sensor": "RTD42",
+      "start_period": 30,
+      "every": 20,
+      "magnitude": 3.0
+    },
+    "bias": {
+      "type": "bias",
+      "sensor": "RTD42",
+      "start_period": 60,
+      "magnitude": 1.0
+    },
+    "noise": {
+      "type": "noise",
+      "sensor": "RTD42",
+      "start_period": 60,
+      "std": 0.5
+    }
+  },
+  "sigma_note": "Empty"
+}

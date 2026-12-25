@@ -1,0 +1,85 @@
+{
+  "window_start": "2004-03-03 21:05:28.451043",
+  "window_days": 7.0,
+  "epochs_in_window": 19509,
+  "complete_rows_selected": 1398,
+  "centre_mote": 23,
+  "cluster_radius_m": 8.9,
+  "sensors": [
+    "MOTE23",
+    "MOTE27",
+    "MOTE22",
+    "MOTE21",
+    "MOTE25",
+    "MOTE29",
+    "MOTE26",
+    "MOTE24",
+    "MOTE28",
+    "MOTE20"
+  ],
+  "completeness_threshold_used": 0.41,
+  "top_motes_by_completeness": [
+    [
+      22,
+      0.904
+    ],
+    [
+      48,
+      0.904
+    ],
+    [
+      47,
+      0.894
+    ],
+    [
+      45,
+      0.876
+    ],
+    [
+      20,
+      0.831
+    ],
+    [
+      7,
+      0.815
+    ],
+    [
+      46,
+      0.81
+    ],
+    [
+      31,
+      0.807
+    ],
+    [
+      36,
+      0.801
+    ],
+    [
+      21,
+      0.798
+    ],
+    [
+      9,
+      0.768
+    ],
+    [
+      23,
+      0.755
+    ],
+    [
+      44,
+      0.755
+    ],
+    [
+      26,
+      0.737
+    ],
+    [
+      3,
+      0.725
+    ]
+  ],
+  "kappa": 3.0,
+  "note": "One row = one epoch (31 s). Replay at 1 s/period is a 31x speed-up."
+}

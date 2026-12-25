@@ -1,0 +1,5 @@
+metric,all periods,stall periods held back,close-up: periods 100-103
+average AoI (ms),346.9,344.3,345.5
+peak AoI (ms),1012.0,730.0,598.0
+average update delay (ms),97.3,94.9,96.0
+95th percentile update delay (ms),114.1,112.0,

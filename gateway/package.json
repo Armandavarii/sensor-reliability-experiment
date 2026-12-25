@@ -1,0 +1,1 @@
+{"name":"sensor-gateway","private":true,"type":"module","dependencies":{"@grpc/grpc-js":"^1.12.2","express":"^4.21.2","@hyperledger/fabric-gateway":"^1.7.0"}}
