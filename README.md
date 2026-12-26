@@ -74,4 +74,4 @@ Record the orderer parameters alongside every run: `BatchTimeout` and `BatchSize
 
 ## What is deliberately minimal
 
-There is one batch transaction rather than a transaction for every reading, one endorsing organization, and the controller is an existing peer. For a publication-quality fault model, vary the outlier rate, batch period, endorsement policy, peer count, and offered load independently. Do not interpret the gateway's client-observed time as an orderer-only latency: it is submit-to-peer-commit latency.
+There is one batch transaction rather than a transaction for every reading, one endorsing organization, and the controller is an existing peer. For fault model, vary the outlier rate, batch period, endorsement policy, peer count, and offered load independently.
