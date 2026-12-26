@@ -29,21 +29,21 @@
     },
     "outlier": {
       "type": "outlier",
-      "sensor": "MOTE22",
-      "start_period": 30,
+      "sensor": "MOTE27",
+      "start_period": 300,
       "every": 20,
       "magnitude": 3.0
     },
     "bias": {
       "type": "bias",
-      "sensor": "MOTE22",
-      "start_period": 60,
+      "sensor": "MOTE27",
+      "start_period": 300,
       "magnitude": 2.0
     },
     "noise": {
       "type": "noise",
-      "sensor": "MOTE22",
-      "start_period": 60,
+      "sensor": "MOTE27",
+      "start_period": 300,
       "std": 1.0
     }
   },
