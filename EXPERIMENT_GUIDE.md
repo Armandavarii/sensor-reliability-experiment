@@ -105,7 +105,7 @@ python prepare\_intel\_lab.py \\
   --data data/intel\_lab/data.txt.gz \\
   --locs data/intel\_lab/mote\_locs.txt \\
   --start 2004-02-28 --days 7 --search-total-days 35 \\
-  --sensors 10 --max-radius 10 --kappa 3 \\
+  --sensors 10 --max-radius 10 --kappa 5 \\
   --baseline-rows 957 --max-row-spread 5 \\
   --outdir data/intel\_lab\_prepared\_final
 ```
@@ -191,7 +191,7 @@ dominate the estimate, and the RMS of the clipped residuals is taken:
 3. **Sigma**:
 
 ```
-   sigma\_i = max(kappa \* s\_wins\_i, 0.15 °C),   kappa = 3
+   sigma\_i = max(kappa \* s\_wins\_i, 0.15 °C),   kappa = 5
    ```
 
 Why kappa: in the chaincode, `z\_i = |x\_i - consensus| / sigma\_i` and the
@@ -200,38 +200,53 @@ p-value is `p\_i = 2(1 - Φ(z\_i))`, with reliability updated as
 RMS and residuals were exactly normal, p-values would be uniform on
 \[0, 1] with mean 0.5, so healthy reliability would settle near 0.5 and a
 detection threshold such as `R < 0.5` would be meaningless. Multiplying by
-kappa = 3 makes ordinary residuals produce high p-values; under the
+kappa = 5 makes ordinary residuals produce high p-values; under the
 idealised normal model the expected healthy reliability is approximately
-`(2/π) arctan(kappa)` ≈ 0.80 for kappa = 3. Larger kappa gives
+`(2/π) arctan(kappa)` ≈ 0.87 for kappa = 5. This value was chosen
+deliberately: the dataset's natural variation requires relatively large
+sigmas if healthy sensors are to keep high, stable reliability in normal
+conditions (offline normal-run mean reliability 0.81–0.90 across the ten
+sensors, with only about 1.2% of sensor-periods below 0.5). Larger kappa gives
 healthier-looking reliability but less sensitivity to small biases;
 smaller kappa does the opposite. Kappa is therefore a
 sensitivity/false-alarm trade-off parameter.
 
 Why winsorised rather than plain RMS: plain residual RMS lets a few spikes
-inflate sigma severely. On this dataset, plain RMS would give MOTE22
-sigma = 1.31 °C and a +0.5 °C bias would take about 97 periods to detect;
-winsorised sigma (0.549 °C) detects it in about 4 periods. Conversely,
-sensors with genuinely larger natural variation still receive larger
-sigmas: MOTE29 (sigma 1.913 °C) and MOTE26 (1.986 °C) drift naturally in
-this window and are characterised accordingly, giving normal-run mean
-reliabilities of roughly 0.72–0.84 for all ten sensors instead of
-false-alarming.
+inflate sigma severely. On this dataset, plain RMS at kappa = 5 would give
+MOTE22 sigma = 2.18 °C, versus 0.915 °C winsorised. Conversely, sensors
+with genuinely larger natural variation still receive larger sigmas:
+MOTE29 (sigma 3.188 °C) and MOTE26 (3.310 °C) drift naturally in this
+window and are characterised accordingly, instead of false-alarming.
+
+**Small-fault limitation.** The price of large sigmas is sensitivity.
+Detection depends on fault size relative to sigma_i, through
+`z_i = |residual_i| / sigma_i`. A bias or slow drift that remains small
+compared with sigma_i produces only a modest z-score, a moderate p-value,
+and a reliability equilibrium that may stay above the 0.5 threshold, so
+very small drifts are not reliably detected. For example, on MOTE27
+(sigma = 1.607 °C), a linear drift reaching only +1 °C by the end of the
+run does not cross R < 0.5 offline (final R ≈ 0.54), whereas a drift
+reaching +2 °C crosses after about 308 periods and +3 °C after about 164
+periods. The paper must state this limitation explicitly. Faults are
+therefore injected into MOTE27 — a relatively small-sigma sensor whose
+normal reliability is stable — rather than into a large-sigma sensor,
+where the same absolute fault would be an even smaller fraction of sigma.
 
 Final sigmas (also in `data/intel\_lab\_prepared\_final/sigma\_table.csv` and
 `run\_config.json`; the two must always match):
 
 |Sensor|Median offset (°C)|Winsorised RMS (°C)|Sigma (°C)|
 |-|-|-|-|
-|MOTE23|0.451|0.634|1.902|
-|MOTE27|0.162|0.321|0.964|
-|MOTE22|−0.059|0.183|0.549|
-|MOTE21|0.333|0.589|1.767|
-|MOTE25|0.020|0.371|1.112|
-|MOTE29|−0.176|0.638|1.913|
-|MOTE26|−0.289|0.662|1.986|
-|MOTE24|0.064|0.244|0.733|
-|MOTE28|−0.583|1.006|3.019|
-|MOTE20|−0.250|0.557|1.672|
+|MOTE23|0.451|0.634|3.170|
+|MOTE27|0.162|0.321|1.607|
+|MOTE22|−0.059|0.183|0.915|
+|MOTE21|0.333|0.589|2.944|
+|MOTE25|0.020|0.371|1.853|
+|MOTE29|−0.176|0.638|3.188|
+|MOTE26|−0.289|0.662|3.310|
+|MOTE24|0.064|0.244|1.222|
+|MOTE28|−0.583|1.006|5.031|
+|MOTE20|−0.250|0.557|2.786|
 
 ## 5\. Algorithm and run parameters
 
@@ -244,12 +259,13 @@ p-value/residual.
 * `h = 0.5` — Gaussian width in the consensus confidence score.
 * `period\_seconds = 1.0`, `first\_period = 1`, rows 0–956 (all 957).
 * `seed = 42` — fault-injection randomness (noise scenario).
-* Scenarios (fault target MOTE22, the tightest-sigma sensor):
+* Scenarios (fault target MOTE27, a relatively small-sigma sensor with
+  stable normal reliability; see the small-fault limitation in Section 4):
 
   * `normal`: no fault;
-  * `outlier`: +3.0 °C every 20 periods from period 30;
-  * `bias`: +2.0 °C from period 60;
-  * `noise`: added Gaussian noise, std 1.0 °C, from period 60.
+  * `outlier`: +3.0 °C every 20 periods from period 300;
+  * `bias`: +2.0 °C from period 300;
+  * `noise`: added Gaussian noise, std 1.0 °C, from period 300.
 
 ## 6\. Exact steps to run a new experiment
 

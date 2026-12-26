@@ -11,16 +11,16 @@
   "h": 0.5,
   "default_sigma": 1.0,
   "sigma": {
-    "MOTE23": 1.902,
-    "MOTE27": 0.964,
-    "MOTE22": 0.549,
-    "MOTE21": 1.767,
-    "MOTE25": 1.112,
-    "MOTE29": 1.913,
-    "MOTE26": 1.986,
-    "MOTE24": 0.733,
-    "MOTE28": 3.019,
-    "MOTE20": 1.672
+    "MOTE23": 3.17,
+    "MOTE27": 1.607,
+    "MOTE22": 0.915,
+    "MOTE21": 2.944,
+    "MOTE25": 1.853,
+    "MOTE29": 3.188,
+    "MOTE26": 3.31,
+    "MOTE24": 1.222,
+    "MOTE28": 5.031,
+    "MOTE20": 2.786
   },
   "seed": 42,
   "scenarios": {
@@ -47,5 +47,5 @@
       "std": 1.0
     }
   },
-  "sigma_note": "Residual-based sigma estimated over the whole quality-screened Intel Lab window (957 epochs, row spread <= 5 C): sigma_i = max(3 * winsorised RMS of (sensor - row median), 0.15 C). Large residuals are winsorised at 3 robust sigmas so isolated natural spikes do not dominate, while sensors with genuinely larger natural variation receive larger sigmas. No sensor values are calibrated. Faults are injected only after sigma estimation."
+  "sigma_note": "Residual-based sigma estimated over the whole quality-screened Intel Lab window (957 epochs, row spread <= 5 C): sigma_i = max(5 * winsorised RMS of (sensor - row median), 0.15 C), i.e. kappa = 5. Large residuals are winsorised at 3 robust sigmas so isolated natural spikes do not dominate, while sensors with genuinely larger natural variation receive larger sigmas. Kappa = 5 deliberately favours stable high reliability under normal natural variation over sensitivity to very small faults: a bias or drift small compared with sigma_i produces only a modest z-score and may not drive reliability below 0.5. No sensor values are calibrated. Faults are injected only after sigma estimation, into MOTE27, a relatively small-sigma sensor with stable normal reliability."
 }

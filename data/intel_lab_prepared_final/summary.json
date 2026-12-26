@@ -82,6 +82,6 @@
       0.725
     ]
   ],
-  "kappa": 3.0,
+  "kappa": 5.0,
   "note": "One row = one epoch (31 s). Replay at 1 s/period is a 31x speed-up."
 }

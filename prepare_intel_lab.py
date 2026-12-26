@@ -29,7 +29,7 @@ and:
 Example
 -------
   python prepare_intel_lab.py --data data.txt.gz --locs mote_locs.txt \
-      --start 2004-02-28 --days 7 --sensors 12 --kappa 3 \
+      --start 2004-02-28 --days 7 --sensors 12 --kappa 5 \
       --outdir intel_lab_prepared
 """
 
@@ -205,7 +205,7 @@ def main() -> None:
                         help="drop complete epochs whose sensor spread exceeds this (natural spikes/faults); 0 disables")
     parser.add_argument("--baseline-rows", type=int, default=2000,
                         help="complete rows used for residual-based sigma")
-    parser.add_argument("--kappa", type=float, default=3.0)
+    parser.add_argument("--kappa", type=float, default=5.0)
     parser.add_argument("--sigma-floor", type=float, default=0.15)
     parser.add_argument("--outdir", type=Path, default=Path("intel_lab_prepared"))
     args = parser.parse_args()
