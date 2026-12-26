@@ -235,21 +235,21 @@ if win_stall:
 aoi_df = pd.DataFrame(aoi_tab).round(1); aoi_df.to_csv(T('aoi_stats.csv'), index_label='metric')
 
 fig, ax = plt.subplots(figsize=(11, 4.8))
-ax.plot((wt - t_a) / 1000, wa, color='tab:blue', lw=1.6, label='age of the freshest update known at the controller')
+ax.plot(w_s + (wt - t_a) / (period_ms or 1000.0), wa, color='tab:blue', lw=1.6, label='age of the freshest update known at the controller')
 for k in range(w_n + 1):
     gk = gen_ms(w_s + k)
     if np.isnan(gk) or gk > t_b: continue
-    ax.axvline((gk - t_a) / 1000, color='grey', ls=':', lw=0.8)
-    ax.text((gk - t_a) / 1000, 1.02, f'period {w_s + k}\nsensed', transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=8)
+    ax.axvline(w_s + (gk - t_a) / (period_ms or 1000.0), color='grey', ls=':', lw=0.8)
+    ax.text(w_s + (gk - t_a) / (period_ms or 1000.0), 1.02, f'period {w_s + k}\nsensed', transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=8)
 for r_, g_ in zip(rr, gg):
     if t_a <= r_ < t_b:
         before, after = age_at([r_ - 0.5])[0], age_at([r_ + 0.5])[0]
-        ax.plot((r_ - t_a) / 1000, after, 'o', color='tab:green'); ax.plot((r_ - t_a) / 1000, before, 'v', color='tab:red')
-        ax.annotate(f'delay {after:.0f} ms', ((r_ - t_a) / 1000, after), textcoords='offset points', xytext=(6, -14), fontsize=8, color='tab:green')
+        ax.plot(w_s + (r_ - t_a) / (period_ms or 1000.0), after, 'o', color='tab:green'); ax.plot(w_s + (r_ - t_a) / (period_ms or 1000.0), before, 'v', color='tab:red')
+        ax.annotate(f'delay {after:.0f} ms', (w_s + (r_ - t_a) / (period_ms or 1000.0), after), textcoords='offset points', xytext=(6, -14), fontsize=8, color='tab:green')
         if not np.isnan(before):
-            ax.annotate(f'peak {before:.0f} ms', ((r_ - t_a) / 1000, before), textcoords='offset points', xytext=(-6, 6), fontsize=8, color='tab:red', ha='right')
+            ax.annotate(f'peak {before:.0f} ms', (w_s + (r_ - t_a) / (period_ms or 1000.0), before), textcoords='offset points', xytext=(-6, 6), fontsize=8, color='tab:red', ha='right')
 ax.plot([], [], 'o', color='tab:green', label='update arrives (age drops to its delay)'); ax.plot([], [], 'v', color='tab:red', label='age just before the next arrival')
-ax.set(xlabel=f'seconds since period {w_s} was sensed', ylabel='age of information (ms)', ylim=(0, float(np.nanmax(wa)) * 1.15))
+ax.set(xlabel='period', ylabel='age of information (ms)', ylim=(0, float(np.nanmax(wa)) * 1.15))
 ax.set_title(f'Age of information at the controller, periods {w_s} to {w_s + w_n - 1}   (average {np.nanmean(wa):.0f} ms, peak {np.nanmax(wa):.0f} ms)'
              + ('   [window contains a stall]' if win_stall else ''), pad=34, fontsize=11)
 ax.legend(fontsize=8, loc='upper center', bbox_to_anchor=(0.5, -0.17), ncol=3, frameon=False); save(fig, 'aoi_window.png')
@@ -306,7 +306,7 @@ if os.path.exists(P('resource_samples.csv')):
     lo, hi = bm.received_ms.min(), bm.committed_ms.max()
     rs = rs[(rs.timestamp_ms >= lo) & (rs.timestamp_ms <= hi)].copy()
     if len(rs):
-        rs['t_s'] = (rs.timestamp_ms - lo) / 1000
+        rs['period'] = bm.period.min() + (rs.timestamp_ms - lo) / (period_ms or 1000.0)
         res_tab = rs.groupby('component').agg(cpu_mean_pct=('cpu_percent', 'mean'), cpu_peak_pct=('cpu_percent', 'max'),
                                               mem_mean_mib=('mem_mib', 'mean'), mem_peak_mib=('mem_mib', 'max')).round(1)
         res_tab = res_tab.reindex([c for c in ORDER if c in res_tab.index] + [c for c in res_tab.index if c not in ORDER])
@@ -314,8 +314,8 @@ if os.path.exists(P('resource_samples.csv')):
         fig, axr = plt.subplots(2, 1, figsize=(10, 6.5), sharex=True)
         for name in res_tab.index:
             grp = rs[rs.component == name]
-            axr[0].plot(grp.t_s, grp.cpu_percent, label=name, lw=1.2); axr[1].plot(grp.t_s, grp.mem_mib, lw=1.2)
-        axr[0].set_ylabel('CPU (% of one core)'); axr[1].set_ylabel('memory (MiB)'); axr[1].set_xlabel('seconds into the run')
+            axr[0].plot(grp.period, grp.cpu_percent, label=name, lw=1.2); axr[1].plot(grp.period, grp.mem_mib, lw=1.2)
+        axr[0].set_ylabel('CPU (% of one core)'); axr[1].set_ylabel('memory (MiB)'); axr[1].set_xlabel('period')
         axr[0].set_title('Resource use of each component'); fig.legend(*axr[0].get_legend_handles_labels(), loc='lower center', ncol=3, fontsize=8, frameon=False)
         fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(os.path.join(FIG, 'resources.png'), dpi=150); plt.close(fig)
 
@@ -325,21 +325,15 @@ R = rd.pivot(index='period', columns='sensor_id', values='reliability_score').so
 V = rd.pivot(index='period', columns='sensor_id', values='value').sort_index().reindex(full)
 per = rd.drop_duplicates('period').set_index('period').sort_index().reindex(full)
 C, cons = per.confidence_score, per.consensus_estimate
-is_time = 'recorded_time' in gt.columns
-if is_time:
-    tmap = pd.to_datetime(gt.set_index('period').recorded_time, utc=True)
-    x = pd.DatetimeIndex(tmap.reindex(full).values)
-else:
-    x = full
+# All time-series figures use monitoring period as the x-axis.
+x = full
 
 
 def fmt(ax):
-    if is_time:
-        loc = mdates.AutoDateLocator(); ax.xaxis.set_major_locator(loc)
-        ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(loc))
+    ax.set_xlabel('period')
 
 
-ts = R.copy(); ts.insert(0, 'confidence', C); ts.insert(0, 'consensus_estimate', cons); ts.insert(0, 'time', x)
+ts = R.copy(); ts.insert(0, 'confidence', C); ts.insert(0, 'consensus_estimate', cons); ts.insert(0, 'period', x)
 ts.to_csv(T('timeseries.csv'))
 stat = {}
 for s in R.columns:
@@ -354,13 +348,13 @@ for ax, s in zip(axs.ravel(), R.columns):
     ax.plot(x, R[s], lw=0.6, color='red' if s == faulty else 'tab:blue'); ax.set_ylim(0, 1.05)
     ax.set_title(f'{s}{" (faulty)" if s == faulty else ""}   mean {R[s].mean():.2f}', fontsize=9); fmt(ax); ax.tick_params(labelsize=7)
 for ax in axs.ravel()[n:]: ax.axis('off')
-fig.supylabel('reliability'); save(fig, 'reliability_by_sensor.png')
+fig.supylabel('reliability'); fig.supxlabel('period'); save(fig, 'reliability_by_sensor.png')
 
 cmap = plt.get_cmap('tab20'); fig, ax = plt.subplots(figsize=(13, 5))
 for i, s in enumerate(R.columns):
     ax.plot(x, R[s], lw=2.2 if s == faulty else 0.7, color='red' if s == faulty else cmap(i), ls='-' if i % 2 == 0 else '--',
             label=f'{s} (faulty)' if s == faulty else s)
-ax.set(ylabel='reliability', ylim=(0, 1.05), title='Sensor reliability over time'); fmt(ax)
+ax.set(ylabel='reliability', ylim=(0, 1.05), title='Sensor reliability by period'); fmt(ax)
 ax.legend(ncol=6, fontsize=7, loc='lower center'); save(fig, 'reliability_overview.png')
 
 fig, axs = plt.subplots(2, 1, figsize=(13, 6), sharex=True)
