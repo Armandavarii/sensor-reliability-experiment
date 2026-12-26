@@ -14,8 +14,11 @@ The current dataset is derived from the Intel Berkeley Lab deployment
 with synchronised complete epochs, prepared by `prepare_intel_lab.py` into
 `data/intel_lab_prepared_final/`. Sensor values are **not calibrated**.
 Each sigma_i is residual-based,
-`sigma_i = 3 * winsorised RMS(reading_i - row median)` over a 500-epoch
-baseline disjoint from the replay window (see `sigma_table.csv`); the
+`sigma_i = 3 * winsorised RMS(reading_i - row median)` over the whole
+957-epoch quality-screened window (see `sigma_table.csv`), with large
+residuals winsorised so isolated natural spikes do not dominate and
+naturally more variable sensors receive larger sigmas; faults are
+injected only after sigma estimation. The
 chaincode then scores each period's residual against that sigma.
 Raw Intel Lab data contain natural spikes/faults and are not fault-free
 ground truth, so preparation screens implausible values and epochs whose
