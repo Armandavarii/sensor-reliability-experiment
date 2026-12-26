@@ -2,8 +2,8 @@
   "dataset": "data/intel_lab_prepared_final/intel_lab_wide.csv",
   "exclude_sensors": [],
   "run": {
-    "start_row": 500,
-    "rows": 457
+    "start_row": 0,
+    "rows": 957
   },
   "period_seconds": 1.0,
   "first_period": 1,
@@ -11,16 +11,16 @@
   "h": 0.5,
   "default_sigma": 1.0,
   "sigma": {
-    "MOTE23": 1.934,
-    "MOTE27": 1.262,
-    "MOTE22": 0.541,
-    "MOTE21": 2.126,
-    "MOTE25": 1.304,
-    "MOTE29": 0.787,
-    "MOTE26": 1.319,
-    "MOTE24": 0.622,
-    "MOTE28": 2.543,
-    "MOTE20": 2.639
+    "MOTE23": 1.902,
+    "MOTE27": 0.964,
+    "MOTE22": 0.549,
+    "MOTE21": 1.767,
+    "MOTE25": 1.112,
+    "MOTE29": 1.913,
+    "MOTE26": 1.986,
+    "MOTE24": 0.733,
+    "MOTE28": 3.019,
+    "MOTE20": 1.672
   },
   "seed": 42,
   "scenarios": {
@@ -47,5 +47,5 @@
       "std": 1.0
     }
   },
-  "sigma_note": "Residual-based: sigma_i = 3 * winsorised RMS of (reading - row median) over the first 500 quality-screened complete epochs (row spread <= 5 C); values are not calibrated. See data/intel_lab_prepared_final/sigma_table.csv and prepare_intel_lab.py."
+  "sigma_note": "Residual-based sigma estimated over the whole quality-screened Intel Lab window (957 epochs, row spread <= 5 C): sigma_i = max(3 * winsorised RMS of (sensor - row median), 0.15 C). Large residuals are winsorised at 3 robust sigmas so isolated natural spikes do not dominate, while sensors with genuinely larger natural variation receive larger sigmas. No sensor values are calibrated. Faults are injected only after sigma estimation."
 }
