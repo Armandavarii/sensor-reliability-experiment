@@ -6,7 +6,7 @@
          --scenario normal --out runs/normal_01 [--periods 12]
 
 Steps performed by `run`:
-  1. Drop excluded sensors (e.g. RTD35). Readings are replayed exactly as recorded:
+  1. Drop excluded sensors, if any. Readings are replayed exactly as recorded:
      NO calibration or offset correction is applied.
   2. For period k (every period_seconds of wall-clock time) stamp ALL readings of that
      period with the real send time (source measurement time = "now") and POST one batch.
@@ -29,11 +29,13 @@ def load(path):
 
 
 def prepare(cfg):
-    df = pd.read_excel(os.path.join(cfg['_base'], cfg['dataset']))
-    sensors = [c for c in df.columns if c != 'Time' and c not in cfg['exclude_sensors']]
+    path = os.path.join(cfg['_base'], cfg['dataset'])
+    df = pd.read_csv(path) if path.lower().endswith('.csv') else pd.read_excel(path)
+    time_col = 'epoch' if 'epoch' in df.columns else 'Time'
+    sensors = [c for c in df.columns if c != time_col and c not in cfg.get('exclude_sensors', [])]
     r0, rn = cfg['run']['start_row'], cfg['run']['rows']
     run = df[sensors].astype(float).iloc[r0:r0 + rn].reset_index(drop=True)
-    times = df['Time'].astype(str).iloc[r0:r0 + rn].reset_index(drop=True)   # recorded time of each replayed row
+    times = df[time_col].astype(str).iloc[r0:r0 + rn].reset_index(drop=True)
     return sensors, run, times
 
 

@@ -1,4 +1,28 @@
-# Batched sensor-reliability experiment for Hyperledger Fabric
+# Decentralized real-time reliable monitoring: Fabric proof of concept
+
+Prototype and experiment code for reliability-weighted sensor consensus on
+Hyperledger Fabric: Go chaincode computes a weighted-median consensus,
+per-sensor residuals, two-sided normal p-values and exponentially smoothed
+reliability scores; a Node.js gateway batches readings into one transaction
+per monitoring period and an Org2 peer listener records commits for
+age-of-information and delay analysis.
+
+## Dataset and sigma
+
+The current dataset is derived from the Intel Berkeley Lab deployment
+(54 motes, 31 s epochs): 10 nearby motes (20-29, within 8.9 m of MOTE23)
+with synchronised complete epochs, prepared by `prepare_intel_lab.py` into
+`data/intel_lab_prepared_final/`. Sensor values are **not calibrated**.
+Each sigma_i is residual-based,
+`sigma_i = 3 * winsorised RMS(reading_i - row median)` over a 500-epoch
+baseline disjoint from the replay window (see `sigma_table.csv`); the
+chaincode then scores each period's residual against that sigma.
+Raw Intel Lab data contain natural spikes/faults and are not fault-free
+ground truth, so preparation screens implausible values and epochs whose
+sensor spread exceeds 5 C, and the paper treats the result as a nominally
+healthy baseline with injected faults, not as certified fault-free data.
+The raw download is not committed; fetch `data.txt.gz` and `mote_locs.txt`
+from https://db.csail.mit.edu/labdata/labdata.html and rerun the script.
 
 This is the smallest useful extension of the Fabric test network:
 
@@ -54,13 +78,12 @@ Repeat the second request for each sensor. `alpha`, `h`, and `sigma_i` are param
 
 ```bash
 python3 -m pip install -r requirements.txt
-mkdir -p outputs
-python3 sensor_simulator.py --input data/readings.csv --url http://localhost:8080/readings --speed 20
-python3 evaluation/join_controller_latency.py
-python3 evaluation/plot_results.py --metrics gateway/metrics.csv --out outputs
+python3 sensor_simulator.py setup --config run_config.json --url http://localhost:8080
+python3 sensor_simulator.py run --config run_config.json --url http://localhost:8080 --scenario normal --out runs/intel_normal_01
+python3 evaluation/plot_results.py --run runs/intel_normal_01
 ```
 
-`metrics.csv` records per-batch endorsement, ordering-and-commit, and transaction validity. `controller/commits.csv` supplies the controller receipt time; run `evaluation/join_controller_latency.py` after the replay to populate controller latency and per-reading AoI. The deployment command explicitly makes Org1 the sole endorser, leaving Org2 exclusively as the controller peer. Pass `FIRST_PERIOD` when restarting a gateway, so it does not reuse an existing consensus period number.
+The gateway/controller write per-batch metrics, commits and ground truth into the run directory; `evaluation/plot_results.py` turns them into figures, tables and `results/report.md`. The deployment command explicitly makes Org1 the sole endorser, leaving Org2 exclusively as the controller peer. Pass `FIRST_PERIOD` when restarting a gateway, so it does not reuse an existing consensus period number.
 
 For resource consumption, sample the Fabric containers during a run:
 

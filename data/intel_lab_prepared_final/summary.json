@@ -2,7 +2,9 @@
   "window_start": "2004-03-03 21:05:28.451043",
   "window_days": 7.0,
   "epochs_in_window": 19509,
-  "complete_rows_selected": 1398,
+  "complete_rows_before_spread_filter": 1398,
+  "complete_rows_selected": 957,
+  "max_row_spread_C": 5.0,
   "centre_mote": 23,
   "cluster_radius_m": 8.9,
   "sensors": [

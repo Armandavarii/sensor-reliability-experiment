@@ -117,10 +117,15 @@ def select_cluster(wide: pd.DataFrame, locs: pd.DataFrame, n_sensors: int,
             radius = dists[n_sensors - 1][0]
             if radius > radius_limit:
                 continue
-            complete_rows = int(wide[chosen].notna().all(axis=1).sum())
-            score = (complete_rows, -radius)
+            complete = wide[chosen].dropna()
+            complete_rows = len(complete)
+            # Raw Intel Lab data contain natural spikes/faults, so rank
+            # clusters by *usable* epochs (complete and mutually consistent),
+            # not merely complete ones.
+            usable_rows = int(((complete.max(axis=1) - complete.min(axis=1)) <= 5.0).sum())
+            score = (usable_rows, complete_rows, -radius)
             if best is None or score > best[0]:
-                best = (score, centre, chosen, radius, complete_rows)
+                best = (score, centre, chosen, radius, complete_rows, usable_rows)
         if best is None:
             radius_limit *= 1.5
             if not quiet:
@@ -128,7 +133,7 @@ def select_cluster(wide: pd.DataFrame, locs: pd.DataFrame, n_sensors: int,
                       f"{radius_limit / 1.5:.0f} m; relaxing radius limit "
                       f"to {radius_limit:.0f} m.")
 
-    _, centre, chosen, radius, complete_rows = best
+    _, centre, chosen, radius, complete_rows, usable_rows = best
     report = pd.DataFrame({
         "moteid": chosen,
         "x_m": [locs.loc[m, "x"] for m in chosen],
@@ -143,6 +148,7 @@ def select_cluster(wide: pd.DataFrame, locs: pd.DataFrame, n_sensors: int,
     report.attrs["centre"] = centre
     report.attrs["radius_m"] = radius
     report.attrs["complete_rows"] = complete_rows
+    report.attrs["usable_rows_spread_le_5C"] = usable_rows
     report.attrs["completeness_threshold_used"] = threshold_used
     report.attrs["top_completeness"] = [
         (int(m), round(float(completeness[m]), 3))
@@ -195,6 +201,8 @@ def main() -> None:
     parser.add_argument("--min-completeness", type=float, default=0.80)
     parser.add_argument("--temp-range", default="10,35",
                         help="plausible indoor range, e.g. 10,35")
+    parser.add_argument("--max-row-spread", type=float, default=5.0,
+                        help="drop complete epochs whose sensor spread exceeds this (natural spikes/faults); 0 disables")
     parser.add_argument("--baseline-rows", type=int, default=2000,
                         help="complete rows used for residual-based sigma")
     parser.add_argument("--kappa", type=float, default=3.0)
@@ -236,12 +244,13 @@ def main() -> None:
                 chosen_w, report_w = select_cluster(
                     window, locs, count, args.min_completeness,
                     max_radius=args.max_radius, quiet=True)
-                score = (report_w.attrs["complete_rows"],
+                score = (report_w.attrs["usable_rows_spread_le_5C"],
+                         report_w.attrs["complete_rows"],
                          -report_w.attrs["radius_m"])
                 if count == args.sensors:
                     print(f"window from epoch {first_epoch} "
                           f"({epoch_time.get(first_epoch, '')}): "
-                          f"complete_rows={score[0]}, "
+                          f"usable_rows={score[0]}, complete_rows={score[1]}, "
                           f"radius={report_w.attrs['radius_m']:.1f} m, "
                           f"centre=MOTE{report_w.attrs['centre']:02d}")
                     if best is None or score > best[0]:
@@ -256,8 +265,8 @@ def main() -> None:
               f"{args.max_radius:.0f} m):")
         for count in compare_counts:
             score, when, centre, names_w = best_by_count[count]
-            print(f"  {count} sensors: complete_rows={score[0]}, "
-                  f"radius={-score[1]:.1f} m, centre=MOTE{centre:02d}, "
+            print(f"  {count} sensors: usable_rows={score[0]}, complete_rows={score[1]}, "
+                  f"radius={-score[2]:.1f} m, centre=MOTE{centre:02d}, "
                   f"window_start={when}, sensors={','.join(names_w)}")
         print()
         _, wide, chosen, report = best
@@ -269,6 +278,10 @@ def main() -> None:
     window_start_time = epoch_time.get(int(wide.index[0]))
 
     selected = wide[chosen].dropna().copy()
+    complete_before_filter = len(selected)
+    if args.max_row_spread > 0:
+        spread = selected.max(axis=1) - selected.min(axis=1)
+        selected = selected[spread <= args.max_row_spread]
     names = [f"MOTE{m:02d}" for m in chosen]
     selected.columns = names
     selected.insert(0, "epoch", selected.index)
@@ -287,7 +300,9 @@ def main() -> None:
                         else str(start.date()),
         "window_days": args.days,
         "epochs_in_window": int(len(wide)),
+        "complete_rows_before_spread_filter": int(complete_before_filter),
         "complete_rows_selected": int(len(selected)),
+        "max_row_spread_C": args.max_row_spread,
         "centre_mote": int(report.attrs["centre"]),
         "cluster_radius_m": round(float(report.attrs["radius_m"]), 2),
         "sensors": names,

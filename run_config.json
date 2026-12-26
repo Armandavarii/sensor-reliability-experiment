@@ -1,30 +1,26 @@
 {
-  "dataset": "data/Dataset.xlsx",
-  "exclude_sensors": [
-    "RTD35"
-  ],
+  "dataset": "data/intel_lab_prepared_final/intel_lab_wide.csv",
+  "exclude_sensors": [],
   "run": {
-    "start_row": 0,
-    "rows": 1000
+    "start_row": 500,
+    "rows": 457
   },
-  "period_seconds": 0.5,
+  "period_seconds": 1.0,
   "first_period": 1,
   "alpha": 0.9,
   "h": 0.5,
-  "default_sigma": 1,
+  "default_sigma": 1.0,
   "sigma": {
-    "RTD29": 3.5,
-    "RTD30": 2,
-    "RTD31": 3,
-    "RTD32": 3.5,
-    "RTD33": 4,
-    "RTD34": 1,
-    "RTD36": 3.5,
-    "RTD37": 1,
-    "RTD38": 3,
-    "RTD40": 2,
-    "RTD41": 2,
-    "RTD42": 2
+    "MOTE23": 1.934,
+    "MOTE27": 1.262,
+    "MOTE22": 0.541,
+    "MOTE21": 2.126,
+    "MOTE25": 1.304,
+    "MOTE29": 0.787,
+    "MOTE26": 1.319,
+    "MOTE24": 0.622,
+    "MOTE28": 2.543,
+    "MOTE20": 2.639
   },
   "seed": 42,
   "scenarios": {
@@ -33,23 +29,23 @@
     },
     "outlier": {
       "type": "outlier",
-      "sensor": "RTD42",
+      "sensor": "MOTE22",
       "start_period": 30,
       "every": 20,
       "magnitude": 3.0
     },
     "bias": {
       "type": "bias",
-      "sensor": "RTD42",
+      "sensor": "MOTE22",
       "start_period": 60,
-      "magnitude": 1.0
+      "magnitude": 2.0
     },
     "noise": {
       "type": "noise",
-      "sensor": "RTD42",
+      "sensor": "MOTE22",
       "start_period": 60,
-      "std": 0.5
+      "std": 1.0
     }
   },
-  "sigma_note": "Empty"
+  "sigma_note": "Residual-based: sigma_i = 3 * winsorised RMS of (reading - row median) over the first 500 quality-screened complete epochs (row spread <= 5 C); values are not calibrated. See data/intel_lab_prepared_final/sigma_table.csv and prepare_intel_lab.py."
 }
